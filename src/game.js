@@ -3,6 +3,7 @@ import { TILE_SIZE,PLAYTEST_STORAGE_KEY,parseMapPack } from './tilemap.js';
 import { drawHole, drawMineBlast, createBulletSmokeRenderer } from './terrain-render.js';
 import { createTrackLayer } from './track-render.js';
 import { AdaptiveMusic } from './music.js';
+import { MissionSounds, missionResultSound } from './mission-sounds.js';
 
 const $ = id => document.getElementById(id);
 const canvas=$('game'),ctx=canvas.getContext('2d');
@@ -15,7 +16,7 @@ const game=customMaps?new Game(Math.random,customMaps):new Game();
 const bestKey=testMode?'tiny-tanks-test-best':'tiny-tanks-best';
 if(testMode)$('editor-link').setAttribute('aria-label','編集に戻る');
 const keys=new Set(),pointer={x:560,y:320},stick={x:0,y:0};
-let firing=false,paused=false,sound=true,audio,masterGain,music,previous=0,accumulator=0,lastState='ready',stateAge=0,shake=0,joystickPointer=null;
+let firing=false,paused=false,sound=true,audio,masterGain,music,missionSounds,previous=0,accumulator=0,lastState='ready',stateAge=0,shake=0,joystickPointer=null;
 const volumeKey='tiny-tanks-volume';
 let volume=33;
 try{
@@ -26,6 +27,7 @@ function applyVolume(){
   $('sound-volume').value=volume;
   $('sound-volume-value').textContent=`${Math.round(volume)}%`;
   if(masterGain)masterGain.gain.setTargetAtTime(sound?volume/100:0,audio.currentTime,.01);
+  if(!sound)missionSounds?.stop();
 }
 applyVolume();
 let best=0;try{best=Number(localStorage.getItem(bestKey))||0;}catch{}
@@ -39,6 +41,7 @@ function enableAudio(){
     masterGain.connect(audio.destination);
   }
   music??=new AdaptiveMusic(audio,masterGain);
+  missionSounds??=new MissionSounds(audio,masterGain);
   if(audio.state==='suspended')audio.resume().catch(()=>{});
 }
 function syncMusic(){music?.update(game.enemies,sound&&!paused&&!document.hidden&&game.state==='playing',game.introRemaining);}
@@ -57,7 +60,12 @@ function eventSound(type){
   if(type==='bounce')tone(920,.06,'sine',.025,-450);
   if(type==='mine')tone(650,.1,'sine',.03,200);
   if(type==='explosion'){tone(95,.4,'sawtooth',.045,-65);shake=reducedMotion?0:6;}
-  if(type==='clear'){tone(440,.2,'sine',.05,220);setTimeout(()=>tone(880,.3,'sine',.04,200),150);}
+}
+
+function resultSound(state){
+  const kind=missionResultSound(state);
+  if(!kind||!sound||document.hidden)return;
+  try{enableAudio();music.stop();missionSounds.play(kind);}catch{}
 }
 
 function rounded(x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.stroke();}}
@@ -178,7 +186,7 @@ function primary(){
   else if(game.state==='ready'||game.state==='gameover'||game.state==='won')game.start();
   else if(game.state==='clear')game.next();
   else if(game.state==='dead')game.retry();
-  if(game.enemies!==previousEnemies)game.beginIntro();
+  if(game.enemies!==previousEnemies){missionSounds?.stop();game.beginIntro();}
   clearInput();lastState=game.state;stateAge=0;syncMusic();showState();hud();canvas.focus({preventScroll:true});
 }
 $('primary').addEventListener('click',primary);$('pause').addEventListener('click',togglePause);
@@ -199,7 +207,7 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
 window.addEventListener('blur',()=>{clearInput();if(game.state==='playing'&&!paused)togglePause();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&game.state==='playing'&&!paused)togglePause();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){missionSounds?.stop();if(game.state==='playing'&&!paused)togglePause();}});
 function aim(e){
   const rect=canvas.getBoundingClientRect(),scale=Math.min(rect.width/WIDTH,rect.height/HEIGHT);
   pointer.x=clamp((e.clientX-rect.left-(rect.width-WIDTH*scale)/2)/scale,BOUNDS.x,BOUNDS.x+BOUNDS.w);
@@ -227,7 +235,7 @@ function frame(now){
       // A key press places one mine; holding Space must not repeatedly lay mines.
       keys.delete('Space');
       for(const event of game.events)eventSound(event.type);game.events.length=0;
-      if(game.state!==lastState){lastState=game.state;stateAge=0;clearInput();}
+      if(game.state!==lastState){lastState=game.state;stateAge=0;clearInput();resultSound(game.state);}
       if(game.state!=='ready'&&game.state!=='playing'){stateAge+=1/120;if(stateAge>=.8&&$('overlay').hidden)showState();}
     }
     accumulator-=1/120;

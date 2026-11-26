@@ -4,6 +4,10 @@
 
 ## 操作
 
+ミッションクリア・全ミッション制覇時と、撃破・ゲームオーバー時には、MasterMODの編成・テンポ・リズム構成を参考にしたオリジナルSEを再生します。クリア用は「Mission Complete!」と同じピッコロのみ・80 BPMで、6連符の駆け上がりから和音と短い終止へつなぎます。新しい旋律はDメジャーで、D–E–F♯–Aの助走から折り返し、G→A7→Dの和声とF♯–Dの終止で締めます。失敗用は「Fail」と同じピッコロとチャイム・120 BPMで、三連符の不協和音と休符の後、最後にチャイムを鳴らします。低声のA–G–F–E–Dに、E–C♯–D–B♭–A♭の上声を重ね、Dディミニッシュの和音からAのチャイムへつなぎます。音高・和声・強弱は独自に作曲し、メインBGMと同じSoundFontのサンプルで再生します。余韻を含めたファイル長はクリア2.8秒、失敗2.4秒です。
+
+SEはBGM停止後に一度だけ鳴り、次のミッション・再出撃時には停止します。音量・ミュートはBGMと共通です。`src/mission-result-score.js` にオリジナルの譜面、`src/mission-sounds.js` に再生処理を記述しています。ローカルのMIDI・MuseScore譜面がある場合は `python scripts/import-master-mission-sounds.py` で比較用の原曲データを `references/master-mod/mission-result-reference.json` へ抽出できます。この操作でオリジナルの譜面は上書きしません。`node scripts/export-mission-sounds.mjs` でゲーム内と同じ音の試聴用ファイル `artifacts/audio/mission-clear.wav` と `artifacts/audio/mission-fail.wav` を書き出せます。
+
 緑のステータスバー内の音量バーでBGMと効果音をまとめて0〜100%に調整できます。初期値は33%で、変更した値はブラウザに保存されます。「♫ / ♪」でミュートを切り替えても設定音量は保持されます。BGMはオリジナル曲「小さな戦車の行進」（Dマイナー、120 BPM、8小節）です。Master Modの楽器の担当と22種類の編成を参考に、旋律・和声・ベース・打楽器の音符は一から作曲しています。音色は付属SoundFontのサンプルを使います。残存する敵の優先度は低い順に brown → gray → teal → yellow → pink → purple → green → white → black です（ゲーム内部では gray は `grey`、pink は `red`）。最優先種と全残存敵の台数でバリエーションを選び、用意された最大台数を超える場合は最後のバリエーションを使います。Blackは台数によらず固定です。一時停止・非表示・撃破・クリア・サウンドOFFでBGMを停止します。
 
 曲の音符は `src/music-score.js` に記述しています。コード進行は Dm → Dm/A → Gm → A7 → Dm → B♭ → Gm・A7 → Dm・A7 です。旋律は2小節ずつの「問いと返し」を組み合わせ、冒頭のモチーフを高くして繰り返し、後半で冒頭へ戻ってから終止します。音価とベロシティは音ごとに指定し、短い助走・強調する音・語尾の休符を使い分けています。チューバとバスドラムは安定した拍を作り、ティンパニは裏拍を補います。チャイムは和声を薄く支え、Sawtoothは主旋律の3オクターブ下を控えめに重ねます。`node scripts/export-original-music.mjs` でBlack編成を `artifacts/audio/music-original.mid` に書き出せます。このMIDIも付属SoundFont用のプログラム番号を使います。
