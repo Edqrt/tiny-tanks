@@ -4,6 +4,7 @@ import { drawHole, drawMineBlast, createBulletSmokeRenderer } from './terrain-re
 import { createTrackLayer } from './track-render.js';
 import { AdaptiveMusic } from './music.js';
 import { MissionSounds, missionResultSound } from './mission-sounds.js';
+import { missionBanner } from './mission-banner.js';
 
 const $ = id => document.getElementById(id);
 const canvas=$('game'),ctx=canvas.getContext('2d');
@@ -150,7 +151,18 @@ function render(){
   ctx.restore();
 }
 
+function updateMissionBanner(){
+  const banner=$('mission-banner'),state=missionBanner(game,paused);
+  banner.hidden=!state;
+  if(!state)return;
+  banner.dataset.phase=state.phase;
+  banner.style.opacity=state.opacity;
+  const title=$('mission-banner-title');
+  if(title.textContent!==state.title)title.textContent=state.title;
+}
+
 function hud(){
+  updateMissionBanner();
   $('mission').innerHTML=`${String(game.level+1).padStart(2,'0')} <span>/ ${game.levels.length}</span>`;
   $('lives').textContent=Array.from({length:Math.max(3,game.lives)},(_,i)=>i<game.lives?'◆':'◇').join(' ');
   $('targets').textContent=String(game.enemies.filter(e=>e.alive).length).padStart(2,'0');

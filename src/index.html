@@ -29,6 +29,9 @@
       </div>
       <div class="arena-wrap" id="arena-wrap">
         <canvas id="game" width="1120" height="640" tabindex="0" aria-label="戦場。WASDまたは矢印で移動、マウスで照準、クリックで発射、スペースで地雷。">Canvasに対応したブラウザで開いてください。</canvas>
+        <div id="mission-banner" class="mission-banner" hidden role="status" aria-live="polite" aria-atomic="true">
+          <h2 id="mission-banner-title" class="mission-banner-title"></h2>
+        </div>
         <div class="overlay" id="overlay">
           <div class="overlay-card"><div class="tank-mark" aria-hidden="true"><i></i><b></b></div><h2 id="card-title" hidden></h2><p id="life-bonus" class="life-bonus" hidden>残機＋1</p><button id="primary" class="primary-button" aria-label="ゲームを開始">▶</button></div>
         </div>
