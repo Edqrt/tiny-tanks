@@ -39,6 +39,8 @@ npm start
 
 開発サーバーは `src/` を配信します。ソースの変更は再読み込みで反映され、エディタの「標準レベルに保存」は `src/levels.js` に保存します。Live Serverを使う場合は `src/index.html` を開き、レベルの保存先にも `src/levels.js` を選んでください。
 
+FiveM向けの開発中は `npm run dev:tablet` でブラウザ版とLB Tablet版を同時に起動できます。タブレット版のプレビューは <http://127.0.0.1:4173/tablet/> です。FiveM側で `setr relife_tanks_dev_port 4173` と `ensure relife_tanks` を初回に実行すると、ソースの保存時にタブレット内で自動リロードします。配布用ファイルは `npm run build:tablet` で生成します。
+
 ## テスト・ビルド・配布
 
 ```powershell
@@ -67,6 +69,10 @@ npm run package
 公開サイトのエディタではJSONの読み書きとブラウザへの下書き保存が使えます。標準レベルを更新する場合は、ローカルで `src/levels.js` を変更して再公開してください。
 
 ## 音楽関連のツール
+
+FiveM版では、ピッコロなどのアコースティック楽器にVersilian Studiosの [VSCO 2 Community Edition](https://versilian-studios.com/vsco-community/) と [VCSL](https://versilian-studios.com/vcsl/) のCC0録音を使い、Sawtoothは合成で作っています。`npm run export:soundfont` で `artifacts/audio/tiny-tanks-original.sf2` を出力できます。素材を再取り込みするときは `python scripts/import-acoustic-samples.py` を実行します。タブレット版のビルドと開発プレビューは同じSoundFontを同梱し、ゲーム内BGMの楽器サンプルをそこから読み込みます。
+
+`npm run export:soundfont -- --synth` で、全音色を合成した試聴用SoundFont `artifacts/audio/tiny-tanks-synth.sf2` を出力できます。
 
 ```powershell
 node scripts/export-original-music.mjs

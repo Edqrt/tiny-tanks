@@ -48,13 +48,24 @@ export function scoreStep(step, state) {
 }
 
 export function sampleRegion(voice, note, velocity) {
-  return MUSIC_PATCHES[MUSIC_PROGRAMS[voice]]?.find(r =>
+  return (MUSIC_PATCHES[voice] ?? MUSIC_PATCHES[MUSIC_PROGRAMS[voice]])?.find(r =>
     note >= r.keys[0] && note <= r.keys[1] && velocity >= r.velocities[0] && velocity <= r.velocities[1]);
 }
 
+export function decodeMusicPcm() {
+  if (typeof Uint8Array.fromBase64 === 'function') {
+    return new DataView(Uint8Array.fromBase64(MUSIC_PCM).buffer);
+  }
+  const binary = atob(MUSIC_PCM);
+  const bytes = new Uint8Array(binary.length);
+  for (let i=0;i<bytes.length;i++) bytes[i] = binary.charCodeAt(i);
+  return new DataView(bytes.buffer);
+}
+
 export class AdaptiveMusic {
-  constructor(context, destination=context.destination) {
+  constructor(context, destination=context.destination, packagedSamples=[]) {
     this.context = context;
+    this.packagedSamples = packagedSamples;
     this.output = context.createGain();
     this.output.gain.value = .38;
     const compressor = context.createDynamicsCompressor();
@@ -63,14 +74,14 @@ export class AdaptiveMusic {
     this.output.connect(compressor);
     compressor.connect(destination);
     this.voices = new Set();
+    this.sampleTurns = new Map();
     this.step = 0;
     this.introStep = 0;
     this.inIntro = false;
     this.nextTime = null;
     this.enemies = null;
     // Embedded PCM keeps file:// playback working without a network request.
-    const binary = atob(MUSIC_PCM);
-    const pcm = new DataView(Uint8Array.from(binary,c => c.charCodeAt(0)).buffer);
+    const pcm = decodeMusicPcm();
     this.samples = MUSIC_SAMPLES.map(sample => {
       const buffer = context.createBuffer(1,sample.length,sample.rate);
       const output = buffer.getChannelData(0);
@@ -80,11 +91,13 @@ export class AdaptiveMusic {
   }
 
   update(enemies, active, introRemaining=0) {
+    const inIntro = introRemaining > 0;
     if (enemies !== this.enemies) {
-      this.stop();
+      this.stop(inIntro ? 0 : undefined);
+      this.sampleTurns.clear();
       this.step = 0;
       this.introStep = 0;
-      this.inIntro = introRemaining>0;
+      this.inIntro = inIntro;
       this.enemies = enemies;
     }
     const state = selectMusicState(enemies);
@@ -93,14 +106,18 @@ export class AdaptiveMusic {
       return;
     }
     const now = this.context.currentTime;
-    const inIntro=introRemaining>0;
-    if(inIntro!==this.inIntro){
-      // Keep the next beat's scheduled time across the intro/main boundary.
-      if(inIntro)this.stop();
-      this.step=0;
-      this.inIntro=inIntro;
+    if (inIntro !== this.inIntro) {
+      if (inIntro) this.stop(0);
+      else this.nextTime = now;
+      this.step = 0;
+      this.inIntro = inIntro;
     }
-    if(inIntro)this.introStep=Math.max(this.introStep,Math.floor((INTRO_SECONDS-introRemaining)/STEP_SECONDS));
+    if (inIntro && (this.nextTime === null || this.nextTime < now)) {
+      // On entry or resume, anchor the next snare beat to the game timer.
+      const elapsed = Math.max(0, INTRO_SECONDS-introRemaining);
+      this.introStep = Math.ceil(elapsed/STEP_SECONDS - 1e-6);
+      this.nextTime = now + Math.max(0, this.introStep*STEP_SECONDS-elapsed);
+    }
     // Retain unchanged parts; fade removed parts and replaced rhythmic patterns.
     for (const voice of this.voices) {
       if ((inIntro ? voice.pattern!=='intro' : state.parts[voice.instrument]!==voice.pattern)) this.release(voice);
@@ -122,10 +139,16 @@ export class AdaptiveMusic {
   play({voice:instrument,pattern,note,velocity,volume,expression,pan,duration}, time) {
     const region = sampleRegion(instrument,note,velocity);
     if (!region) return;
+    let sampleIndex = region.sample;
+    if (region.alternates?.length) {
+      const turn = this.sampleTurns.get(region) ?? 0;
+      if (turn) sampleIndex = region.alternates[turn-1];
+      this.sampleTurns.set(region,(turn+1)%(region.alternates.length+1));
+    }
     const context = this.context, source = context.createBufferSource(), gain = context.createGain();
-    source.buffer = this.samples[region.sample];
+    source.buffer = this.packagedSamples[sampleIndex] ?? this.samples[sampleIndex];
     source.playbackRate.value = 2 ** ((note-region.root+region.tune/100)/12);
-    const sample = MUSIC_SAMPLES[region.sample];
+    const sample = MUSIC_SAMPLES[sampleIndex];
     source.loop = (region.mode === 1 || region.mode === 3) && sample.loopEnd > sample.loopStart;
     if (source.loop) {
       source.loopStart = sample.loopStart;
@@ -135,9 +158,8 @@ export class AdaptiveMusic {
     const attack = Math.max(.002,region.attack), release = Math.max(.015,region.release);
     const held = Math.max(.003,duration), noteOff = time+held;
     let endTime=noteOff+release+.02;
-    if(instrument==='snare'){
-      // A drum hit is a one-shot: preserve its transient and natural decay.
-      // A keyed envelope had softened the attack and truncated quiet hits.
+    if(region.oneShot||instrument==='snare'){
+      // Recorded percussion keeps its transient and its full natural decay.
       const naturalLength=sample.length/sample.rate/source.playbackRate.value;
       endTime=time+naturalLength;
       gain.gain.setValueAtTime(level,time);
@@ -166,17 +188,19 @@ export class AdaptiveMusic {
     source.stop(endTime);
   }
 
-  release(voice) {
-    if (voice.released) return;
+  release(voice, fade = .025) {
+    if (voice.released && fade > 0) return;
     voice.released = true;
     const now = this.context.currentTime;
-    voice.gain.gain.cancelScheduledValues(now);
-    voice.gain.gain.setTargetAtTime(0,now,.005);
-    voice.source.stop(now+.025);
+    if (fade > 0) {
+      voice.gain.gain.cancelScheduledValues(now);
+      voice.gain.gain.setTargetAtTime(0,now,fade/5);
+    }
+    voice.source.stop(now+fade);
   }
 
-  stop() {
-    for (const voice of this.voices) this.release(voice);
+  stop(fade) {
+    for (const voice of this.voices) this.release(voice,fade);
     this.nextTime = null;
   }
 }

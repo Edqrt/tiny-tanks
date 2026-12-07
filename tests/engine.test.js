@@ -66,10 +66,13 @@ test('mine chain reactions stop outside the reduced blast radius',()=>{
   g.mines=[{x:500,y:300,alive:true},{x:500+r-1,y:300,alive:true},{x:500-r-1,y:300,alive:true}];
   g.explode(g.mines[0]);assert.equal(g.mines[1].alive,false);assert.equal(g.mines[2].alive,true);
 });
-test('clear progresses to next mission and retry restores the score checkpoint',()=>{
-  const g=fresh();g.enemies.forEach(e=>g.kill(e));g.update(1/120);assert.equal(g.state,'clear');assert.equal(g.score,700);
+test('clear progresses to next mission and retry restores score and destruction count',()=>{
+  const g=fresh();g.enemies.forEach(e=>g.kill(e));g.kill(g.enemies[0]);g.update(1/120);assert.equal(g.state,'clear');assert.equal(g.score,700);
+  assert.equal(g.destroyed,2);
   g.next();assert.equal(g.level,1);assert.equal(g.checkpoint,700);
-  g.kill(g.enemies[0]);g.kill(g.player);assert.equal(g.lives,2);g.retry();assert.equal(g.score,700);assert.equal(g.state,'playing');assert.ok(g.enemies.every(e=>e.alive));
+  g.kill(g.enemies[0]);g.kill(g.player);assert.equal(g.lives,2);assert.equal(g.destroyed,3);
+  g.retry();assert.equal(g.score,700);assert.equal(g.destroyed,2);assert.equal(g.state,'playing');assert.ok(g.enemies.every(e=>e.alive));
+  g.start();assert.equal(g.destroyed,0);
 });
 test('losing the last life ends the game and finishing the last configured mission wins',()=>{
   const g=fresh();g.lives=1;g.kill(g.player);assert.equal(g.state,'gameover');g.retry();assert.equal(g.state,'gameover');

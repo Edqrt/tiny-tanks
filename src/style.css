@@ -58,6 +58,20 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;touch-action:none
 .controls-footer>span{white-space:nowrap}
 .controls-footer kbd{font:10px var(--mono);color:var(--ink)}
 .life-bonus{margin:0;color:var(--ink);font-size:14px;font-weight:700;white-space:nowrap}
+.ranking-button{flex-shrink:0;border:1px solid #637365;border-radius:5px;background:transparent;color:#f3f1e5;padding:6px 8px;font-size:11px}
+.ranking-button:hover,.ranking-button:focus-visible{background:#375447}
+.ranking-dialog{width:min(620px,calc(100% - 24px));max-height:calc(100vh - 24px);padding:16px;border:1px solid #c9c7b8;border-radius:9px;background:var(--paper);color:var(--ink)}
+.ranking-dialog::backdrop{background:#1b2d26a6}
+.ranking-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.ranking-heading h2{font-size:18px;margin:0}
+.ranking-heading .icon-button{width:32px;height:32px}
+.ranking-status{margin:8px 0;color:#546454}
+.ranking-status:empty{display:none}
+.ranking-scroll{overflow-x:auto}
+.ranking-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.ranking-table th,.ranking-table td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:right;white-space:nowrap}
+.ranking-table th{background:#eeeadb;font-size:11px}
+.ranking-table th:nth-child(2),.ranking-table td:nth-child(2){width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere;min-width:5em}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:600px){.shell{gap:6px}.topbar{height:38px}.brand{font-size:17px}.dashboard{height:52px;padding:0 10px;gap:10px}.mission-data{gap:6px}.mission-data>.hud-label{display:none}.mission-data>strong{font-size:21px}.hud-stats{gap:14px}.hud-stats strong{font-size:14px}.hud-stats .lives{font-size:11px;letter-spacing:1px}.hud-label{font-size:7px}.pause-button{width:30px;height:30px}.field-footer{padding:0 12px}}
 @media(hover:none),(pointer:coarse){.touch-controls{position:absolute;inset:0;pointer-events:none;display:flex;align-items:flex-end;padding:12px;gap:10px}.touch-controls[hidden]{display:none}.joystick{position:relative;width:78px;height:78px;border:1px solid #faf8ef99;border-radius:50%;background:#263e3433;pointer-events:auto;touch-action:none;margin-right:auto}.joystick span{position:absolute;left:24px;top:24px;width:28px;height:28px;border-radius:50%;background:#faf8efaa;pointer-events:none}.touch-controls button{pointer-events:auto;touch-action:none;border:1px solid #faf8efaa;background:#263e3477;color:white;border-radius:50%;width:55px;height:55px;font-size:24px}.touch-controls button:last-child{width:67px;height:67px;background:#c6663dcc}}

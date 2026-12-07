@@ -9,9 +9,9 @@ const output=new URL('dist/',root);
 await rm(output,{recursive:true,force:true});
 await mkdir(output,{recursive:true});
 const files=[
-  'index.html','style.css','game.js','engine.js','enemy-profiles.js','levels.js',
+  'index.html','style.css','game-page.js','game.js','engine.js','enemy-profiles.js','levels.js',
   'tilemap.js','terrain-render.js','track-render.js','music.js','music-score.js','music-bank.js','mission-intro.js','editor.html','editor.css','editor.js',
-  'selection.js','level-save.js',
+  'mission-banner.js','mission-sounds.js','mission-result-score.js','sound-effects.js','selection.js','level-save.js',
 ];
 for(const file of files)await cp(new URL(file,source),new URL(file,output));
 await import('./build-browser.mjs');

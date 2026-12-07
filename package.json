@@ -5,7 +5,10 @@
   "type": "module",
   "scripts": {
     "start": "node scripts/server.mjs",
+    "dev:tablet": "node scripts/server.mjs --tablet",
     "build": "node scripts/build-static.mjs",
+    "build:tablet": "node scripts/build-tablet.mjs",
+    "export:soundfont": "node scripts/export-tablet-soundfont.mjs",
     "test": "node --test tests/*.test.js",
     "package": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-pages.ps1"
   },

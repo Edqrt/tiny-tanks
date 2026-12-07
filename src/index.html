@@ -19,16 +19,17 @@
 
     <section class="game-section" aria-label="戦車ゲーム">
       <div class="dashboard">
-        <div class="mission-data"><span class="hud-label">MISSION</span><strong id="mission">01 <span>/ 12</span></strong></div>
+        <div class="mission-data"><span class="hud-label">MISSION</span><strong id="mission">01</strong></div>
         <div class="hud-stats"><div><span class="hud-label">LIVES</span><strong id="lives" class="lives">◆ ◆ ◆</strong></div><div><span class="hud-label">TARGETS</span><strong id="targets">02</strong></div><div class="score-stat"><span class="hud-label">SCORE</span><strong id="score">00000</strong></div></div>
         <div class="dashboard-audio">
           <button id="sound" class="icon-button" aria-label="サウンドを無効にする" aria-pressed="true">♫</button>
           <label class="sound-volume" for="sound-volume"><span>音量</span><input id="sound-volume" type="range" min="0" max="100" step="1" value="33"><output id="sound-volume-value" for="sound-volume">33%</output></label>
         </div>
+        <button id="ranking-open" class="ranking-button" type="button" hidden>ランキング</button>
         <button id="pause" class="pause-button" aria-label="一時停止">Ⅱ</button>
       </div>
       <div class="arena-wrap" id="arena-wrap">
-        <canvas id="game" width="1120" height="640" tabindex="0" aria-label="戦場。WASDまたは矢印で移動、マウスで照準、クリックで発射、スペースで地雷。">Canvasに対応したブラウザで開いてください。</canvas>
+        <canvas id="game" width="1120" height="640" tabindex="0" aria-label="戦場。WASDまたは矢印で移動、マウスで照準、左クリックで発射、右クリックで地雷。">Canvasに対応したブラウザで開いてください。</canvas>
         <div id="mission-banner" class="mission-banner" hidden role="status" aria-live="polite" aria-atomic="true">
           <h2 id="mission-banner-title" class="mission-banner-title"></h2>
         </div>
@@ -38,16 +39,30 @@
         <div id="touch-controls" class="touch-controls"><div id="joystick" class="joystick"><span></span></div><button id="touch-mine" aria-label="地雷を設置">✹</button><button id="touch-fire" aria-label="砲弾を発射">◎</button></div>
       </div>
       <footer class="field-footer">
-        <div class="controls-footer" aria-label="操作説明"><span><kbd>WASD / ↑↓←→</kbd> 移動</span><span><kbd>マウス</kbd> 照準</span><span><kbd>クリック</kbd> 発射</span><span><kbd>Space</kbd> 地雷</span><span><kbd>P / Esc</kbd> 一時停止</span><span><kbd>R</kbd> 再挑戦</span></div>
+        <div class="controls-footer" aria-label="操作説明"><span><kbd>WASD / ↑↓←→</kbd> 移動</span><span><kbd>マウス</kbd> 照準</span><span><kbd>左クリック</kbd> 発射</span><span><kbd>右クリック</kbd> 地雷</span><span><kbd>P / Esc</kbd> 一時停止</span><span><kbd>R</kbd> 再挑戦</span></div>
         <div class="field-resources"><span id="ammo" class="ammo" aria-label="残弾">● ● ● ● ●</span><span class="footer-divider"></span><span aria-label="地雷">✹ <b id="mines">2</b></span></div>
       </footer>
+      <dialog id="ranking-dialog" class="ranking-dialog" aria-labelledby="ranking-title">
+        <div class="ranking-heading">
+          <h2 id="ranking-title">ランキング</h2>
+          <form method="dialog"><button class="icon-button" aria-label="閉じる" autofocus>×</button></form>
+        </div>
+        <p id="ranking-save-status" class="ranking-status" role="status" hidden></p>
+        <p id="ranking-status" class="ranking-status" role="status"></p>
+        <div class="ranking-scroll">
+          <table class="ranking-table">
+            <thead><tr><th scope="col">順位</th><th scope="col">プレイヤー</th><th scope="col" aria-sort="descending">スコア</th><th scope="col">到達レベル</th><th scope="col">撃破台数</th></tr></thead>
+            <tbody id="ranking-rows"></tbody>
+          </table>
+        </div>
+      </dialog>
+      <p id="announcement" class="sr-only" aria-live="polite"></p>
     </section>
-    <p id="announcement" class="sr-only" aria-live="polite"></p>
   </main>
   <script>
     const entry=document.createElement('script');
     if(location.protocol==='file:')entry.src='game.bundle.js';
-    else {entry.type='module';entry.src='game.js';}
+    else {entry.type='module';entry.src='game-page.js';}
     document.body.append(entry);
   </script>
 </body>

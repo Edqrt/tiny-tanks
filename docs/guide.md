@@ -53,6 +53,8 @@ SEはBGM停止後に一度だけ鳴り、次のミッション・再出撃時に
 | Chimes | 24音すべて裏拍。約1〜5拍の長音を重ねる。MIDI音高67〜75の有音程パート | キックと同じ位置から長い和声音を重ねる。新曲の和声が変わる直前には音を切る |
 | Sawtooth | 114音すべてがピッコロの同時刻の音の3オクターブ下。主要ゲートも一致。弱い和声音の一部は含まない | 装飾を含む主旋律を3オクターブ下で同時に再生。追加した弱い和声音は重ねない |
 
+密なティンパニBはRuby 1・2台、Gold 2・3台、Obsidianで使います。Bは短い三連符と音程のある余韻を組み合わせます。White 2・3では8小節で34打あり、スネアと22打、バスドラムと4打を共有します。Ruby 3台、Citrine 3台、Amethyst 3台、Emerald 4台は、従来の密なティンパニCを使います。
+
 以上は楽器が初登場する編成の分析です。発音数・パターンは台数別バリエーションによって変わります。低音の音程は元曲の一律移調ではなく、新曲のコード進行に合わせて選び直しています。
 
 次表は各種類の1台時の編成と、残存敵の総台数が増えた場合の変更です。2台・3台・4台の変更は、直前の台数の編成からの差分です。
@@ -66,7 +68,7 @@ SEはBGM停止後に一度だけ鳴り、次のミッション・再出撃時に
 | Pink／Ruby | Piccolo・Timpani（密）・Snare | Cymbal追加 | Triangle追加 | 3台と同じ |
 | Purple／Amethyst | Piccolo・Timpani・Cymbal・Tuba | Snare・Bass Drum追加 | Triangle追加、Timpaniを密なパターンへ | 3台と同じ |
 | Green／Emerald | Piccolo・Chimes・Timpani・Cymbal・Tuba | Bass Drum追加 | Snare・Triangle追加 | Timpaniを密なパターンへ |
-| White／Gold | Piccolo・Timpani・Snare・Sawtooth・Tuba | Bass Drum・Triangle追加、Timpaniを密なパターンへ | Cymbal追加、Timpaniの別パターン | 3台と同じ |
+| White／Gold | Piccolo・Timpani・Snare・Sawtooth・Tuba | Bass Drum・Triangle追加、Timpani Bへ | Cymbal追加 | 3台と同じ |
 | Black／Obsidian | Piccolo・Chimes・Timpani（密）・Bass Drum・Cymbal・Triangle・Sawtooth・Tuba | 変更なし | 変更なし | 変更なし |
 
 宝石名とゲーム内の種類は色から対応させています。譜面内の掲載順はRuby→Citrineですが、ゲームの切り替え優先度はユーザー指定のYellow→Pinkを採用しています。異種混在時の台数は全残存敵の総数として扱います。MIDI単体にゲームの切り替え条件は含まれていないため、これらは再生側のルールです。
@@ -78,7 +80,7 @@ SEはBGM停止後に一度だけ鳴り、次のミッション・再出撃時に
 | WASD / 矢印キー | 移動 |
 | マウス | 照準 |
 | 左クリック・長押し | 砲弾を発射 |
-| Space | 地雷を設置 |
+| 戦場を右クリック | 地雷を設置 |
 | P / Esc | 一時停止・再開 |
 | R | 残機がある場合、失敗したミッションを再挑戦 |
 

@@ -91,20 +91,37 @@ const timpani=register('timpani',[0,16].flatMap((beat,phrase)=>[
   [beat+4.5,phrase?41:33,479/480,102],[beat+5.5,phrase?41:33,239/480,98],
   [beat+6,phrase?38:41,239/480,96],[beat+6.5,phrase?34:38,959/480,106],
 ]));
-const busyTimpani=(alternate=false)=>Array.from({length:8},(_,bar)=>[
+const timpaniPickup=(beat,note)=>[27,48,69].map((velocity,i)=>
+  [beat+i/6,note,59/480,velocity]);
+// Two pitched strokes per bar. The pickup rolls decorate selected strokes.
+const timpaniB = register('timpani',[0,4].flatMap(bar=>{
+  const beat=bar*4;
+  const [first,second,third,last]=[0,1,2,3].map(i=>timpaniPitch(bar+i));
+  return [
+    ...timpaniPickup(beat+1,first),
+    [beat+1.5,first,719/480,114],
+    ...timpaniPickup(beat+3,first),
+    [beat+3.5,first,479/480,111],
+    [beat+5,second,479/480,108],
+    [beat+7,second,479/480,113],
+    ...timpaniPickup(beat+9,third),
+    [beat+9.5,third,719/480,117],
+    [beat+11.5,third,479/480,107],
+    [beat+12.5,last,719/480,116],
+    [beat+14.5,last,719/480,112],
+  ];
+}));
+const timpaniC = register('timpani',Array.from({length:8},(_,bar)=>[
   ...(bar%2===0?timpaniRoll(bar*4,timpaniPitch(bar)):[]),
   ...[.5,2.5].map((beat,i)=>[bar*4+beat,bar===6&&i===1?33:timpaniPitch(bar),i?479/480:959/480,i?98:108]),
   ...(bar%2===1?[[bar*4+1.5,timpaniPitch(bar),239/480,88],
-    [bar*4+3,bar>=6?33:timpaniPitch(bar),alternate?59/480:239/480,76]]:[]),
-]).flat();
-const timpaniDense = register('timpani',busyTimpani());
-const timpaniAlternate = register('timpani',busyTimpani(true));
+    [bar*4+3,bar>=6?33:timpaniPitch(bar),239/480,76]]:[]),
+]).flat());
 
 // Arrangement changes follow the reference roles; no reference note data is used.
-const parts = {piccolo,snare,triangle,timpani,tuba,chimes,sawtooth,bassDrum,cymbal};
-const arrangement = (names, dense = false) => ({
-  parts:Object.fromEntries(names.split(' ').map(name => [name,name==='timpani'&&dense
-    ? dense==='alternate'?timpaniAlternate:timpaniDense : parts[name]])),
+const parts = {piccolo,snare,triangle,tuba,chimes,sawtooth,bassDrum,cymbal};
+const arrangement = (names, timpaniPattern = timpani) => ({
+  parts:Object.fromEntries(names.split(' ').map(name => [name,name==='timpani'?timpaniPattern:parts[name]])),
 });
 export const MUSIC_ARRANGEMENTS = {
   'brown:1':arrangement('piccolo snare'),
@@ -114,19 +131,19 @@ export const MUSIC_ARRANGEMENTS = {
   'teal:2':arrangement('piccolo timpani cymbal triangle snare'),
   'yellow:1':arrangement('piccolo timpani bassDrum cymbal triangle'),
   'yellow:2':arrangement('piccolo timpani bassDrum cymbal triangle snare'),
-  'yellow:3':arrangement('piccolo timpani bassDrum cymbal triangle snare',true),
-  'red:1':arrangement('piccolo timpani snare',true),
-  'red:2':arrangement('piccolo timpani snare cymbal',true),
-  'red:3':arrangement('piccolo timpani snare cymbal triangle',true),
+  'yellow:3':arrangement('piccolo timpani bassDrum cymbal triangle snare',timpaniC),
+  'red:1':arrangement('piccolo timpani snare',timpaniB),
+  'red:2':arrangement('piccolo timpani snare cymbal',timpaniB),
+  'red:3':arrangement('piccolo timpani snare cymbal triangle',timpaniC),
   'purple:1':arrangement('piccolo timpani cymbal tuba'),
   'purple:2':arrangement('piccolo timpani cymbal tuba snare bassDrum'),
-  'purple:3':arrangement('piccolo timpani cymbal tuba snare bassDrum triangle',true),
+  'purple:3':arrangement('piccolo timpani cymbal tuba snare bassDrum triangle',timpaniC),
   'green:1':arrangement('piccolo chimes timpani cymbal tuba'),
   'green:2':arrangement('piccolo chimes timpani cymbal tuba bassDrum'),
   'green:3':arrangement('piccolo chimes timpani cymbal tuba bassDrum snare triangle'),
-  'green:4':arrangement('piccolo chimes timpani cymbal tuba bassDrum snare triangle',true),
+  'green:4':arrangement('piccolo chimes timpani cymbal tuba bassDrum snare triangle',timpaniC),
   'white:1':arrangement('piccolo timpani snare sawtooth tuba'),
-  'white:2':arrangement('piccolo timpani snare sawtooth tuba bassDrum triangle',true),
-  'white:3':arrangement('piccolo timpani snare sawtooth tuba bassDrum triangle cymbal','alternate'),
-  'black:1':arrangement('piccolo chimes timpani bassDrum cymbal triangle sawtooth tuba',true),
+  'white:2':arrangement('piccolo timpani snare sawtooth tuba bassDrum triangle',timpaniB),
+  'white:3':arrangement('piccolo timpani snare sawtooth tuba bassDrum triangle cymbal',timpaniB),
+  'black:1':arrangement('piccolo chimes timpani bassDrum cymbal triangle sawtooth tuba',timpaniB),
 };

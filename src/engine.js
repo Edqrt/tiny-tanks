@@ -65,7 +65,7 @@ export class Game {
   constructor(random = Math.random, maps = TILE_LEVELS) {
     this.levels=maps.map(compileMap);
     if(!this.levels.length)throw new Error('レベルが1つ以上必要です。');
-    this.random = random; this.level = 0; this.lives = 3; this.score = 0; this.checkpoint = 0; this.serial = 0; this.events = []; this.load(); this.state = 'ready';
+    this.random = random; this.serial = 0; this.start(); this.state = 'ready';
   }
   tank(x,y,type) {
     const profile=type==='player'?null:getEnemyProfile(type);
@@ -79,9 +79,21 @@ export class Game {
     this.player = this.tank(...l.player,'player'); this.enemies = l.enemies.map(e=>this.tank(...e));
     this.bullets = []; this.bulletSmoke = []; this.mines = []; this.mineBlasts = []; this.particles = []; this.wrecks = []; this.tracks=[];this.events = []; this.time = 0; this.state = 'playing';
   }
-  start() { this.level=0;this.lives=3;this.score=0;this.checkpoint=0;this.load(); }
-  next() { if (this.state !== 'clear') return; this.level++;this.checkpoint=this.score;this.load(); }
-  retry() { if (this.state !== 'dead') return;this.score=this.checkpoint;this.load(); }
+  start() {
+    this.level=0;this.lives=3;this.score=0;this.destroyed=0;
+    this.checkpoint=0;this.checkpointDestroyed=0;
+    this.load();
+  }
+  next() {
+    if(this.state!=='clear')return;
+    this.level++;this.checkpoint=this.score;this.checkpointDestroyed=this.destroyed;
+    this.load();
+  }
+  retry() {
+    if(this.state!=='dead')return;
+    this.score=this.checkpoint;this.destroyed=this.checkpointDestroyed;
+    this.load();
+  }
   beginIntro() { this.introRemaining=INTRO_SECONDS; }
   emit(type,x,y) { this.events.push({type,x,y}); }
   attackTeam(attack) {
@@ -496,7 +508,7 @@ export class Game {
   kill(t) {
     if(!t.alive)return;t.alive=false;this.wrecks.push({x:t.x,y:t.y,angle:t.angle});this.burst(t.x,t.y,'#d77e3f',30);this.emit('explosion',t.x,t.y);
     if(t===this.player){this.lives--;this.state=this.lives>0?'dead':'gameover';}
-    else this.score+=t.profile.score;
+    else {this.score+=t.profile.score;this.destroyed++;}
   }
   explode(m) {
     if(!m.alive)return;m.alive=false;this.burst(m.x,m.y,'#edb55d',50);this.emit('explosion',m.x,m.y);

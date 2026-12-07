@@ -1,5 +1,5 @@
-import {sampleRegion} from './music.js';
-import {MUSIC_PCM,MUSIC_SAMPLES} from './music-bank.js';
+import {decodeMusicPcm,sampleRegion} from './music.js';
+import {MUSIC_SAMPLES} from './music-bank.js';
 import {RESULT_SCORE} from './mission-result-score.js';
 
 // Original result phrases using the same sample bank and patches as the BGM.
@@ -16,9 +16,12 @@ export const RESULT_NOTES = Object.fromEntries(Object.entries(RESULT_SCORE).map(
 let samples;
 function decodedSamples(){
   if(!samples){
-    const binary=atob(MUSIC_PCM);
-    const pcm=new DataView(Uint8Array.from(binary,c=>c.charCodeAt(0)).buffer);
-    samples=MUSIC_SAMPLES.map(sample=>Float32Array.from({length:sample.length},(_,i)=>pcm.getInt16((sample.offset+i)*2,true)/32768));
+    const pcm=decodeMusicPcm();
+    samples=MUSIC_SAMPLES.map(({length,offset})=>{
+      const output=new Float32Array(length);
+      for(let i=0;i<length;i++)output[i]=pcm.getInt16((offset+i)*2,true)/32768;
+      return output;
+    });
   }
   return samples;
 }
@@ -39,10 +42,13 @@ export function renderMissionSound(kind, sampleRate=RESULT_SAMPLE_RATE) {
     const loop=(region.mode===1||region.mode===3)&&sample.loopEnd>sample.loopStart;
     const attack=Math.min(held,Math.max(.002,region.attack)),release=Math.max(.015,region.release);
     const naturalLength=sample.length/sample.rate/rate;
-    const drum=voice==='snare',duration=drum?naturalLength:held+release+.02;
+    const oneShot=region.oneShot||voice==='snare';
     const level=.65*region.gain*(velocity/127)**2*(volume/127)**2;
     const sustainAt=t=>t<=attack?t/attack:region.sustain+(1-region.sustain)*Math.exp(-(t-attack)/Math.max(.003,region.decay/5));
     const begin=Math.round(start*sampleRate);
+    const intended=oneShot?naturalLength:held+release+.02;
+    const duration=Math.min(intended,(output.length-begin)/sampleRate);
+    const fadeTime=duration < intended ? .045 : .003;
     for(let i=0;i<Math.ceil(duration*sampleRate)&&begin+i<output.length;i++){
       const t=i/sampleRate;
       let position=t*rate*sample.rate;
@@ -52,10 +58,10 @@ export function renderMissionSound(kind, sampleRate=RESULT_SAMPLE_RATE) {
       const index=Math.floor(position),fraction=position-index;
       const next=loop&&index+1>=loopEnd?Math.floor(loopStart):(index+1);
       const value=pcm[index]*(1-fraction)+(pcm[next]??0)*fraction;
-      const envelope=drum?Math.min(1,(duration-t)/.003)
+      const envelope=oneShot?1
         :t<held?sustainAt(t):sustainAt(held)*Math.exp(-(t-held)/(release/5));
       // Match the BGM's centered equal-power panning in this mono preview.
-      const fade=Math.min(1,(duration-t)/.003);
+      const fade=Math.min(1,(duration-t)/fadeTime);
       output[begin+i]+=value*level*envelope*fade*Math.SQRT1_2;
     }
   }
@@ -64,23 +70,25 @@ export function renderMissionSound(kind, sampleRate=RESULT_SAMPLE_RATE) {
 }
 
 export class MissionSounds {
-  constructor(context,destination=context.destination){
+  constructor(context,destination=context.destination,packagedBuffers=new Map()){
     this.context=context;
     this.destination=destination;
+    this.packagedBuffers=packagedBuffers;
     this.buffers=new Map();
     this.source=null;
   }
 
   play(kind){
     this.stop();
-    if(!this.buffers.has(kind)){
+    let buffer=this.packagedBuffers.get(kind)??this.buffers.get(kind);
+    if(!buffer){
       const pcm=renderMissionSound(kind);
-      const buffer=this.context.createBuffer(1,pcm.length,RESULT_SAMPLE_RATE);
+      buffer=this.context.createBuffer(1,pcm.length,RESULT_SAMPLE_RATE);
       buffer.getChannelData(0).set(pcm);
       this.buffers.set(kind,buffer);
     }
     const source=this.context.createBufferSource();
-    source.buffer=this.buffers.get(kind);
+    source.buffer=buffer;
     source.connect(this.destination);
     source.onended=()=>{source.disconnect();if(this.source===source)this.source=null;};
     this.source=source;
