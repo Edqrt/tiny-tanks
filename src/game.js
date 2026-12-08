@@ -10,6 +10,8 @@ import { SOUND_EFFECTS } from './sound-effects.js';
 export function mountGame({maps, bestKey='tiny-tanks-best', initialCard, onRunEnd, loadAudio}={}){
   const $ = id => document.getElementById(id);
   const canvas=$('game'),ctx=canvas.getContext('2d');
+  const overlay=$('overlay'),primaryButton=$('primary');
+  const formatResult=new Intl.NumberFormat('ja-JP');
   const volumeInput=$('sound-volume');
   const trackLayer=createTrackLayer(WIDTH,HEIGHT);
   const drawBulletSmoke=createBulletSmokeRenderer();
@@ -224,22 +226,34 @@ export function mountGame({maps, bestKey='tiny-tanks-best', initialCard, onRunEn
       button.setAttribute('aria-label',paused?'ゲームを再開':'一時停止');
     }
   }
-  function card(symbol,label,title=''){
+  function card(buttonText,label,title='',result=''){
+    if(result)overlay.dataset.result=result;
+    else delete overlay.dataset.result;
+    $('run-stats').hidden=!result;
     $('card-title').textContent=title;$('card-title').hidden=!title;
     const lifeBonus=(game.state==='clear'||game.state==='won')&&(game.level+1)%5===0;
     $('life-bonus').hidden=!lifeBonus;
-    $('primary').textContent=symbol;$('primary').setAttribute('aria-label',label);
-    $('overlay').hidden=false;$('announcement').textContent=(title||label)+(lifeBonus?' 残機＋1':'');
+    primaryButton.textContent=buttonText;primaryButton.setAttribute('aria-label',label);
+    overlay.hidden=false;$('announcement').textContent=(title||label)+(lifeBonus?' 残機＋1':'');
+  }
+  function showRunResult(){
+    const won=game.state==='won';
+    best=Math.max(best,game.score);try{localStorage.setItem(bestKey,String(best));}catch{}
+    $('run-score').textContent=formatResult.format(game.score);
+    $('run-mission-label').textContent=won?'クリア数':'到達ミッション';
+    $('run-mission').textContent=`${game.level+1} / ${game.levels.length}`;
+    $('run-destroyed').textContent=formatResult.format(game.destroyed);
+    card('最初から挑戦','最初から挑戦',won?'完全制覇':'ゲームオーバー',game.state);
+    if(active&&(document.activeElement===canvas||document.activeElement===document.body)){
+      primaryButton.focus({preventScroll:true});
+    }
   }
   function showState(){
     if(paused){card('▶','ゲームを再開','Ⅱ');return;}
-    if(game.state==='playing'){$('overlay').hidden=true;return;}
+    if(game.state==='playing'){overlay.hidden=true;return;}
     if(game.state==='clear')card('→','次のミッションへ','✓');
     if(game.state==='dead')card('↻','再出撃する','×');
-    if(game.state==='gameover'||game.state==='won'){
-      best=Math.max(best,game.score);try{localStorage.setItem(bestKey,String(best));}catch{}
-      card('↻','最初から挑戦',game.state==='won'?'★':'×');
-    }
+    if(game.state==='gameover'||game.state==='won')showRunResult();
   }
   function clearInput(){keys.clear();firing=false;stick.x=stick.y=0;joystickPointer=null;$('joystick').firstElementChild.style.transform='';}
   function focusGame(){
@@ -279,7 +293,7 @@ export function mountGame({maps, bestKey='tiny-tanks-best', initialCard, onRunEn
     if(game.enemies!==previousEnemies){missionSounds?.stop();game.beginIntro();}
     clearInput();lastState=game.state;stateAge=0;syncMusic();showState();hud();focusGame();
   }
-  $('primary').addEventListener('click',primary);$('pause').addEventListener('click',togglePause);
+  primaryButton.addEventListener('click',primary);$('pause').addEventListener('click',togglePause);
   volumeInput.addEventListener('input',()=>{
     volume=Number(volumeInput.value);
     applyVolume();
@@ -367,7 +381,7 @@ export function mountGame({maps, bestKey='tiny-tanks-best', initialCard, onRunEn
             onRunEnd?.({score:game.score,level:game.level+1,destroyed:game.destroyed});
           }
         }
-        if(game.state!=='ready'&&game.state!=='playing'){stateAge+=1/120;if(stateAge>=.8&&$('overlay').hidden)showState();}
+        if(game.state!=='ready'&&game.state!=='playing'){stateAge+=1/120;if(stateAge>=.8&&overlay.hidden)showState();}
       }
       accumulator-=1/120;
     }

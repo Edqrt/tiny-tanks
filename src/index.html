@@ -34,7 +34,17 @@
           <h2 id="mission-banner-title" class="mission-banner-title"></h2>
         </div>
         <div class="overlay" id="overlay">
-          <div class="overlay-card"><div class="tank-mark" aria-hidden="true"><i></i><b></b></div><h2 id="card-title" hidden></h2><p id="life-bonus" class="life-bonus" hidden>残機＋1</p><button id="primary" class="primary-button" aria-label="ゲームを開始">▶</button></div>
+          <div class="overlay-card">
+            <div class="tank-mark" aria-hidden="true"><i></i><b></b></div>
+            <h2 id="card-title" hidden></h2>
+            <p id="life-bonus" class="life-bonus" hidden>残機＋1</p>
+            <dl id="run-stats" class="run-stats" hidden>
+              <div><dt>スコア</dt><dd id="run-score"></dd></div>
+              <div><dt id="run-mission-label">到達ミッション</dt><dd id="run-mission"></dd></div>
+              <div><dt>撃破台数</dt><dd id="run-destroyed"></dd></div>
+            </dl>
+            <button id="primary" class="primary-button" aria-label="ゲームを開始">▶</button>
+          </div>
         </div>
         <div id="touch-controls" class="touch-controls"><div id="joystick" class="joystick"><span></span></div><button id="touch-mine" aria-label="地雷を設置">✹</button><button id="touch-fire" aria-label="砲弾を発射">◎</button></div>
       </div>
