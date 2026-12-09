@@ -1,10 +1,10 @@
 // 弾道の色は弾速（px/秒）に応じて滑らかに変化する。
 export const BULLET_TRAIL_COLORS = [
   {speed:300,color:'#ffe14a'},
-  {speed:350,color:'#ff922f'},
-  {speed:400,color:'#e5442e'},
-  {speed:500,color:'#803a29'},
-  {speed:600,color:'#191613'},
+  {speed:400,color:'#ff922f'},
+  {speed:500,color:'#e5442e'},
+  {speed:600,color:'#803a29'},
+  {speed:800,color:'#191613'},
 ];
 
 export function bulletTrailColor(speed,player=false) {
