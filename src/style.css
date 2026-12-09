@@ -138,3 +138,64 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;touch-action:none
   .run-stats>div{padding-block:6px}
 }
 
+.phone-game{background:var(--ink)}
+.phone-game .shell{
+  max-width:none;
+  padding:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+}
+.phone-game .game-section{border:0}
+.phone-game .dashboard{
+  min-height:42px;
+  height:auto;
+  padding:5px 8px;
+  gap:4px clamp(7px,1.5vw,14px);
+  flex-wrap:wrap;
+}
+.phone-game .mission-data{gap:5px}
+.phone-game .mission-data>strong{font-size:20px}
+.phone-game .hud-stats{gap:clamp(6px,1.5vw,14px)}
+.phone-game .hud-stats>div{flex-direction:column;align-items:flex-start;gap:1px}
+.phone-game .hud-stats strong{font-size:13px}
+.phone-game .hud-stats .lives{letter-spacing:1px;font-size:11px;line-height:16px}
+.phone-game .dashboard-audio{order:0;flex:0 0 auto;gap:5px}
+.phone-game .sound-volume{gap:4px}
+.phone-game .sound-volume>span{display:none}
+.phone-game .sound-volume input{width:clamp(38px,9vw,90px)}
+.phone-game .pause-button{width:30px;height:30px}
+.phone-game .field-footer{padding-inline:8px}
+.phone-game .ranking-dialog{max-height:calc(100% - 20px)}
+/* LB Phone rotates its frame counterclockwise but keeps the embedded viewport portrait. */
+@media(orientation:portrait){
+  .phone-game .shell{
+    position:absolute;
+    top:50%;
+    left:50%;
+    width:100dvh;
+    height:100dvw;
+    transform:translate(-50%,-50%) rotate(90deg);
+  }
+  .phone-game .ranking-dialog{
+    position:fixed;
+    inset:auto;
+    top:50%;
+    left:50%;
+    width:min(620px,calc(100dvh - 24px));
+    max-width:none;
+    max-height:calc(100dvw - 20px);
+    margin:0;
+    transform:translate(-50%,-50%) rotate(90deg);
+  }
+}
+@media(max-height:380px),(orientation:portrait) and (max-width:380px){
+  .phone-game .controls-footer{display:none}
+}
+@media(orientation:portrait) and (max-width:450px){
+  .phone-game .game-section:has(.overlay[data-result]:not([hidden])) .field-footer{display:none}
+}
+@media(max-height:300px),(orientation:portrait) and (max-width:300px){
+  .phone-game .overlay[data-result]{padding-block:4px}
+  .phone-game .overlay[data-result] .overlay-card{gap:7px;padding-block:8px}
+  .phone-game .run-stats>div{padding-block:6px}
+  .phone-game .run-stats dd{font-size:20px}
+}
+

@@ -41,7 +41,19 @@ test('a harmless outgoing own projectile does not interrupt normal movement',()=
 test('safety decisions do not grant enemies immunity from their own ricochets',()=>{
   const {g,e}=arena('brown');g.bullets=[bullet(e,{x:240})];step(g,30);assert.equal(e.alive,false);
 });
-test('player shots and self-hit rules remain available beside walls',()=>{
+test('player survives a ricochet that returns immediately from a nearby wall',()=>{
   const {g}=arena('brown');g.player.x=200;g.player.y=200;g.player.aim=0;g.enemies[0].x=900;g.enemies[0].y=500;
-  g.walls=[{x:260,y:140,w:40,h:160}];assert.equal(g.shoot(g.player),true);step(g,60);assert.equal(g.player.alive,false);assert.equal(g.lives,2);
+  g.walls=[{x:260,y:140,w:40,h:160}];
+  assert.equal(g.shoot(g.player),true);
+  step(g,60);
+  assert.ok(g.events.some(e=>e.type==='bounce'));
+  assert.equal(g.bullets.length,0);assert.equal(g.player.alive,true);assert.equal(g.lives,3);
+});
+test('player cannot fire with the muzzle in a wall or outside the arena',()=>{
+  const {g}=arena('brown');g.player.x=200;g.player.y=200;g.player.aim=0;
+  g.walls=[{x:219,y:140,w:40,h:160}];
+  assert.equal(g.shoot(g.player),false);
+  g.walls=[];g.player.x=78;g.player.aim=Math.PI;
+  assert.equal(g.shoot(g.player),false);
+  assert.equal(g.bullets.length,0);assert.equal(g.player.cooldown,0);assert.equal(g.events.length,0);
 });

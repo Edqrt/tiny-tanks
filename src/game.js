@@ -7,7 +7,10 @@ import { MissionSounds, missionResultSound } from './mission-sounds.js';
 import { missionBanner } from './mission-banner.js';
 import { SOUND_EFFECTS } from './sound-effects.js';
 
-export function mountGame({maps, bestKey='tiny-tanks-best', initialCard, onRunEnd, loadAudio}={}){
+const TICKS_PER_SECOND = 120;
+const GAME_STEP = 1/TICKS_PER_SECOND;
+
+export function mountGame({maps, bestKey='tiny-tanks-best', initialCard, onRunEnd, onCampaignProgress, onPlayHistory, loadAudio}={}){
   const $ = id => document.getElementById(id);
   const canvas=$('game'),ctx=canvas.getContext('2d');
   const overlay=$('overlay'),primaryButton=$('primary');
@@ -20,6 +23,10 @@ export function mountGame({maps, bestKey='tiny-tanks-best', initialCard, onRunEn
   let firing=false,paused=false,sound=true,audio,masterGain,music,missionSounds,previous,accumulator=0,lastState='ready',stateAge=0,shake=0,joystickPointer=null;
   let audioAssets,volumePointer=null;
   let active=true,frameId;
+  let playTicks=0;
+  const rotatedPhone=document.body.classList.contains('phone-game')
+    ? window.matchMedia('(orientation: portrait)')
+    : null;
   const volumeKey='tiny-tanks-volume';
   let volume=33;
   try{
@@ -262,7 +269,8 @@ export function mountGame({maps, bestKey='tiny-tanks-best', initialCard, onRunEn
   function togglePause(){
     if(game.state!=='playing')return;
     paused=!paused;clearInput();syncMusic();showState();hud();
-    if(!paused)focusGame();
+    if(paused)reportPlayHistory('checkpoint');
+    else focusGame();
   }
   function pauseForInactivity(){
     clearInput();
@@ -282,12 +290,20 @@ export function mountGame({maps, bestKey='tiny-tanks-best', initialCard, onRunEn
       audio?.suspend().catch(()=>{});
     }
   }
+  function reportPlayHistory(event){
+    onPlayHistory?.(event,Math.floor(playTicks/TICKS_PER_SECOND));
+  }
   function primary(){
     if(!active)return;
     if(sound){try{enableAudio();}catch{}}
     const previousEnemies=game.enemies;
     if(paused){paused=false;}
-    else if(game.state==='ready'||game.state==='gameover'||game.state==='won')game.start();
+    else if(game.state==='ready'||game.state==='gameover'||game.state==='won'){
+      game.start();
+      playTicks=0;
+      reportPlayHistory('start');
+      onCampaignProgress?.({level:0});
+    }
     else if(game.state==='clear')game.next();
     else if(game.state==='dead')game.retry();
     if(game.enemies!==previousEnemies){missionSounds?.stop();game.beginIntro();}
@@ -329,10 +345,18 @@ export function mountGame({maps, bestKey='tiny-tanks-best', initialCard, onRunEn
   window.addEventListener('keyup',e=>keys.delete(e.code));
   window.addEventListener('blur',pauseForInactivity);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseForInactivity();});
+  function pointerPosition(e,element){
+    const rect=element.getBoundingClientRect();
+    if(rotatedPhone?.matches){
+      return {x:e.clientY-rect.top,y:rect.right-e.clientX,width:rect.height,height:rect.width};
+    }
+    return {x:e.clientX-rect.left,y:e.clientY-rect.top,width:rect.width,height:rect.height};
+  }
   function aim(e){
-    const rect=canvas.getBoundingClientRect(),scale=Math.min(rect.width/WIDTH,rect.height/HEIGHT);
-    pointer.x=clamp((e.clientX-rect.left-(rect.width-WIDTH*scale)/2)/scale,BOUNDS.x,BOUNDS.x+BOUNDS.w);
-    pointer.y=clamp((e.clientY-rect.top-(rect.height-HEIGHT*scale)/2)/scale,BOUNDS.y,BOUNDS.y+BOUNDS.h);
+    const {x,y,width,height}=pointerPosition(e,canvas),scale=Math.min(width/WIDTH,height/HEIGHT);
+    if(!scale)return;
+    pointer.x=clamp((x-(width-WIDTH*scale)/2)/scale,BOUNDS.x,BOUNDS.x+BOUNDS.w);
+    pointer.y=clamp((y-(height-HEIGHT*scale)/2)/scale,BOUNDS.y,BOUNDS.y+BOUNDS.h);
   }
   canvas.addEventListener('pointermove',aim);
   function plantMine(){
@@ -360,7 +384,12 @@ export function mountGame({maps, bestKey='tiny-tanks-best', initialCard, onRunEn
   window.addEventListener('pointercancel',()=>{firing=false;});
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
   const joy=$('joystick');
-  function moveStick(e){const r=joy.getBoundingClientRect(),dx=(e.clientX-r.left-r.width/2)/28,dy=(e.clientY-r.top-r.height/2)/28,n=Math.max(1,Math.hypot(dx,dy));stick.x=dx/n;stick.y=dy/n;joy.firstElementChild.style.transform=`translate(${stick.x*22}px,${stick.y*22}px)`;}
+  function moveStick(e){
+    const {x,y,width,height}=pointerPosition(e,joy);
+    const dx=(x-width/2)/28,dy=(y-height/2)/28,n=Math.max(1,Math.hypot(dx,dy));
+    stick.x=dx/n;stick.y=dy/n;
+    joy.firstElementChild.style.transform=`translate(${stick.x*22}px,${stick.y*22}px)`;
+  }
   joy.addEventListener('pointerdown',e=>{joystickPointer=e.pointerId;joy.setPointerCapture(e.pointerId);moveStick(e);});
   joy.addEventListener('pointermove',e=>{if(e.pointerId===joystickPointer)moveStick(e);});
   for(const name of ['pointerup','pointercancel','lostpointercapture'])joy.addEventListener(name,()=>{joystickPointer=null;stick.x=stick.y=0;joy.firstElementChild.style.transform='';});
@@ -371,19 +400,25 @@ export function mountGame({maps, bestKey='tiny-tanks-best', initialCard, onRunEn
   function frame(now){
     const elapsed=previous===undefined?0:Math.min((now-previous)/1000,.06);previous=now;
     accumulator+=elapsed;
-    while(accumulator>=1/120){
+    while(accumulator>=GAME_STEP){
       if(!paused){
-        game.update(1/120,{x:Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))+stick.x,y:Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'))+stick.y,aim:pointer,fire:firing});
+        if(onPlayHistory&&game.state==='playing'&&++playTicks%(15*TICKS_PER_SECOND)===0)reportPlayHistory('checkpoint');
+        game.update(GAME_STEP,{x:Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))+stick.x,y:Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'))+stick.y,aim:pointer,fire:firing});
         for(const event of game.events)eventSound(event.type);game.events.length=0;
         if(game.state!==lastState){
           lastState=game.state;stateAge=0;clearInput();resultSound(game.state);
+          if(game.state==='clear'||game.state==='won'){
+            onCampaignProgress?.({level:game.level+1,score:game.score,destroyed:game.destroyed});
+          }
           if(game.state==='gameover'||game.state==='won'){
+            reportPlayHistory(game.state);
             onRunEnd?.({score:game.score,level:game.level+1,destroyed:game.destroyed});
           }
+          if(game.state==='clear'||game.state==='dead')reportPlayHistory('checkpoint');
         }
-        if(game.state!=='ready'&&game.state!=='playing'){stateAge+=1/120;if(stateAge>=.8&&overlay.hidden)showState();}
+        if(game.state!=='ready'&&game.state!=='playing'){stateAge+=GAME_STEP;if(stateAge>=.8&&overlay.hidden)showState();}
       }
-      accumulator-=1/120;
+      accumulator-=GAME_STEP;
     }
     syncMusic();render();hud();frameId=requestAnimationFrame(frame);
   }

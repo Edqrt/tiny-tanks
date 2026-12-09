@@ -10,6 +10,8 @@ export const TANK_RADIUS = 18;
 export const MINE_BLAST_RADIUS = 100*2/3;
 export const TRACK_SPACING = 12, MAX_PENDING_TRACKS = 2048;
 export const MAX_BULLET_SMOKE = 600;
+export const MISSION_CLEAR_SCORE = 500;
+const PLAYER_SHOT_GRACE_SECONDS = .3;
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export function circleRect(x, y, r, box) {
@@ -132,9 +134,10 @@ export class Game {
     const cap=t.profile?.maxBullets??5;
     if(!t.alive||t.cooldown>0||this.time<(t.fireSafetyUntil||0)||this.bullets.filter(b=>b.owner===t.id).length>=cap)return false;
     const speed=t.profile?.bulletSpeed??265;
-    if(t.profile&&!this.safeEnemyShot(t,speed))return false;
-    // Spawn within the hull: close walls are checked by the first physics step.
-    this.bullets.push({x:t.x+Math.cos(t.aim)*19,y:t.y+Math.sin(t.aim)*19,vx:Math.cos(t.aim)*speed,vy:Math.sin(t.aim)*speed,owner:t.id,player:t.type==='player',team:t.profile?'enemy':'player',bounces:0,maxBounces:t.profile?.maxBounces??1,age:0,alive:true});
+    const dx=Math.cos(t.aim),dy=Math.sin(t.aim);
+    const x=t.x+dx*19,y=t.y+dy*19;
+    if(t.profile?!this.safeEnemyShot(t,speed):this.projectileBlocked(x,y))return false;
+    this.bullets.push({x,y,vx:dx*speed,vy:dy*speed,owner:t.id,player:t.type==='player',team:t.profile?'enemy':'player',bounces:0,maxBounces:t.profile?.maxBounces??1,age:0,alive:true});
     t.cooldown=t.profile?this.sampleRange(t.profile.shotInterval):.22;
     this.emit('shot',t.x,t.y);return true;
   }
@@ -597,7 +600,15 @@ export class Game {
         if(!hit)this.emitBulletSmoke(b,ax,ay);
         if(hit?.type==='stop'){this.burst(hit.x,hit.y,'#e8d3a2',5);break;}
         if(hit?.type==='bounce'){this.emit('bounce',hit.x,hit.y);this.burst(hit.x,hit.y,'#f9d57e',4);}
-        for(const t of [p,...this.enemies])if(t.alive&&!(t.id===b.owner&&b.bounces===0)&&distance(t,b)<TANK_RADIUS+3){this.kill(t);b.alive=false;break;}
+        const target=[p,...this.enemies].find(t=>t.alive&&!(t.id===b.owner&&b.bounces===0)&&distance(t,b)<TANK_RADIUS+3);
+        if(target){
+          b.alive=false;
+          if(target===p&&b.owner===p.id&&b.age<=PLAYER_SHOT_GRACE_SECONDS){
+            this.burst(b.x,b.y,'#e8d3a2',5);
+            break;
+          }
+          this.kill(target);
+        }
         for(const m of this.mines)if(m.alive&&m.age>.6&&distance(m,b)<12){b.alive=false;this.explode(m);}
       }
       if(b.age>10)b.alive=false;
@@ -609,7 +620,7 @@ export class Game {
     for(const m of this.mines){m.age+=dt;if(m.alive&&(m.age>=3.2||(m.age>.8&&[p,...this.enemies].some(t=>t.alive&&distance(t,m)<48))))this.explode(m);}
     this.bullets=this.bullets.filter(b=>b.alive);this.mines=this.mines.filter(m=>m.alive);
     if(this.state==='playing'&&this.enemies.every(e=>!e.alive)){
-      this.score+=500;
+      this.score+=MISSION_CLEAR_SCORE;
       if((this.level+1)%5===0)this.lives++;
       this.state=this.level===this.levels.length-1?'won':'clear';this.emit('clear',p.x,p.y);
     }
